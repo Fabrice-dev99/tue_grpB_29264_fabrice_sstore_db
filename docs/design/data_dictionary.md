@@ -1,198 +1,155 @@
-\# Logical Data Dictionary — Superstore Sales Database (3NF)
+#### Physical Data Dictionary & Design Justifications — Superstore Retail Sales Analytics (Phase IV)
 
+* **Student:** Fabrice (ID: 29264, Group: Tue grpB)
+* **Course:** INSY 8311 — Database Development with PL/SQL
+* **PDB Name:** tue_29264_fabrice_sstore_db
+* **Tablespaces:** sstore_data (Tables), sstore_idx (Indexes)
 
+#### Part 1: Table Definitions, Normalization & Physical Column Specifications (Task 2)
 
-\*Note: Per Phase II guidelines, Oracle data types and column sizes are intentionally omitted and will be specified during Phase IV physical implementation.\*
+#### 1. CUSTOMER
 
+* **Purpose:** Stores unique retail buyers who place orders at the Superstore, along with their market segment classification.
+* **Normalization (3NF):** In 3NF because every non-key attribute (customer_name, segment) depends strictly and non-transitively on the primary key (customer_id). Moving customer details out of ORDER_HEADER eliminated the transitive dependency order_id -> customer_id -> {customer_name, segment}.
+* **Keys:** Uses the natural primary key customer_id (e.g., CG-12520) because the source enterprise system already assigns a guaranteed unique, immutable alphanumeric code to every customer.
 
+Column            DataType       Null?           Constraint                  Why / Description
 
-\---
+**customer_id**    VARCHAR2(15)      No            pk_customer (PK)          Natural unique business code identifying each customer (e.g., CG-12520).
 
+**customer_name**  VARCHAR2(100)     No            NOT NULL                  Full name of the buyer; required for invoicing, receipts, and account lookup.
 
+**segment**        VARCHAR2(20)      No      NOT NULL,ck_customer_segment    Restricts market classification strictly to 'Consumer', 'Corporate', or 'Home                           Office'.
 
-\## 1. `CUSTOMER`
+#### 2. LOCATION
 
-Stores unique retail customers and their market segment classification.
+* **Purpose:** Stores standardized US geographic delivery destinations keyed by postal/ZIP code.
+* **Normalization (3NF):** In 3NF because city, state, region, and country depend directly on postal_code with no repeating groups or partial dependencies. Separating it from ORDER_HEADER removed the transitive dependency order_id -> postal_code -> {city, state, region, country}.
+* **Keys:** Uses the natural primary key postal_code (VARCHAR2(10) rather than NUMBER to preserve leading zeros such as 05401 in Vermont).
 
+Column              DataType        Null?          Constraint                      Why / Description
 
+**postal_code**     VARCHAR2(10)     No            pk_location(PK)                 Standardized 5-digit US ZIP code stored as text to retain leading zeros.
 
-| Column Name | Key | Meaning / Description | Required? | Unique? |
+**city**            VARCHAR2(60)     No            NOT NULL                  Delivery city name; required for regional sales reporting and shipping routing.
 
-| :--- | :--- | :--- | :--- | :--- |
+**state**           VARCHAR2(50)     No            NOT NULL                  US state name; required for state-level tax and territory performance analysis.
 
-| `customer\_id` | \*\*PK\*\* | Unique identifier assigned to each customer (e.g., `CG-12520`). | Yes | Yes |
+**region**          VARCHAR2(20)     No       NOT NULL,ck_location_region         Enforces valid sales territories: 'West', 'East', 'Central', or 'South'.
 
-| `customer\_name` | — | Full name of the customer. | Yes | No |
+**country**         VARCHAR2(50)     No       NOT NULL, DEFAULT 'United States'     Delivery country; defaults to 'United States' since all Superstore orders are domestic.
 
-| `segment` | — | Market segment category (`Consumer`, `Corporate`, or `Home Office`). | Yes | No |
+#### 3. SHIP_MODE
 
+* **Purpose:** Lookup table defining the available delivery service tiers offered for customer shipments.
+* **Normalization (3NF):** In 3NF because ship_mode_name depends solely on ship_mode_id. Extracting shipping modes into a lookup entity prevents text anomalies and removes transitive/repeating string dependencies from ORDER_HEADER.
+* **Keys:** Uses a surrogate identity primary key ship_mode_id (NUMBER(5)) for compact integer joins, paired with a UNIQUE constraint (uq_ship_mode_name) on ship_mode_name to prevent duplicate tier names.
 
+Column               DataType      Null?           Constraint                                       Why / Description
 
-\---
+**ship_mode_id**     NUMBER(5)       No            pk_ship_mode (PK, IDENTITY)                    Compact auto-generated surrogate key for fast joins with ORDER_HEADER.
 
+**ship_mode_name**   VARCHAR2(30)    No     NOT NULL, uq_ship_mode_name (UQ), ck_ship_mode_name   Ensures unique, valid delivery tiers ('Standard Class', 'Second Class', 'First Class', 'Same Day').
 
+#### 4. CATEGORY
 
-\## 2. `LOCATION`
+* **Purpose:** Lookup entity organizing specific product sub-categories under broad retail departments.
+* **Normalization (3NF):** In 3NF because sub_category_name and category_name depend directly on sub_category_id. Extracting this hierarchy out of PRODUCT eliminated the transitive dependency product_id -> sub_category_name -> category_name.
+* **Keys:** Uses a surrogate identity primary key sub_category_id (NUMBER(5)) and enforces uniqueness on sub_category_name (uq_category_sub_name) so each sub-category maps cleanly to one parent department.
 
-Stores geographic delivery destination details keyed by postal code.
+Column                    DataType       Null?          Constraint                              Why / Description
 
+**sub_category_id**       NUMBER(5)      No             pk_category (PK, IDENTITY)            Surrogate primary key uniquely identifying each product sub-category.
 
+**sub_category_name**     VARCHAR2(40)   No             NOT NULL, uq_category_sub_name (UQ)      Unique sub-category title (e.g., 'Bookcases', 'Chairs', 'Phones').
 
-| Column Name | Key | Meaning / Description | Required? | Unique? |
+**category_name**         VARCHAR2(30)   No              NOT NULL, ck_category_name              Enforces valid top-level departments: 'Furniture', 'Office Supplies', or 'Technology'.
 
-| :--- | :--- | :--- | :--- | :--- |
+#### 5. PRODUCT
 
-| `postal\_code` | \*\*PK\*\* | Standardized 5-character postal/ZIP code for the delivery destination. | Yes | Yes |
+* **Purpose:** Stores unique catalog items available for sale at the Superstore.
+* **Normalization (3NF):** In 3NF because product_name and sub_category_id depend exclusively on the full primary key product_id, with category-level attributes normalized into CATEGORY.
+* **Keys:** Uses the natural catalog SKU product_id (e.g., FUR-BO-10001798) as primary key because every catalog item carries a unique standardized barcode/SKU across all transactions.
 
-| `city` | — | Delivery city name. | Yes | No |
+Column                     DataType            Null?          Constraint                       Why / Description
 
-| `state` | — | Delivery state or province name. | Yes | No |
+**product_id**             VARCHAR2(20)        No             pk_product (PK)                 Unique natural product catalog SKU (e.g., FUR-BO-10001798).
 
-| `region` | — | Sales territory region (`West`, `East`, `Central`, or `South`). | Yes | No |
+**product_name**           VARCHAR2(200)       No             NOT NULLFull                   descriptive title of the product; sized at 200 chars to prevent truncation of long item names.
 
-| `country` | — | Delivery country name (`United States`). | Yes | No |
+**sub_category_id**        NUMBER(5)           No     NOT NULL, fk_product_category (FK -> CATEGORY)          Links every product to its parent sub-category classification.
 
+#### 6. ORDER_HEADER
 
+* **Purpose:** Stores header-level transaction metadata for each customer purchase order (dates, buyer, destination, and shipping method).
+* **Normalization (3NF):** In 3NF because order_date, ship_date, customer_id, postal_code, and ship_mode_id depend strictly on order_id, while descriptive customer, location, and shipping attributes reside in their respective parent tables.
+* **Keys:** Uses the natural transaction identifier order_id (e.g., CA-2016-152156) as primary key to prevent duplicate order headers when loading multi-line orders.
 
-\---
+Column             DataType           Null?          Constraint                     Why / Description
 
+**order_id**       VARCHAR2(20)        No         pk_order_header (PK)   Unique transaction code identifying each customer order (e.g., CA-2016-152156).
 
+**order_date**     DATE                No           NOT NULL             Calendar date the customer placed the order; required for time-series analytics.
 
-\## 3. `SHIP\_MODE`
+**ship_date**      DATE                No     NOT NULL, ck_order_header_dates      Dispatch date; check constraint guarantees ship_date >= order_date 
+(cannot ship before ordering).
 
-Lookup entity defining available shipping service tiers.
+**customer_id**    VARCHAR2(15)        No    NOT NULL, fk_order_header_customer (FK -> CUSTOMER)         Links the order to the customer who placed it.
 
+**postal_code**    VARCHAR2(10)        No    NOT NULL, fk_order_header_location (FK -> LOCATION)         Links the order to its delivery ZIP code.
 
+**ship_mode_id**   NUMBER(5)           Yes     fk_order_header_ship_mode (FK -> SHIP_MODE)               Links the order to its delivery tier; nullable to support ON DELETE SET NULL if a legacy tier is retired.
 
-| Column Name | Key | Meaning / Description | Required? | Unique? |
+#### 7. ORDER_ITEM
 
-| :--- | :--- | :--- | :--- | :--- |
+* **Purpose:** Junction/bridge entity storing individual product line items purchased within each order, resolving the many-to-many relationship between ORDER_HEADER and PRODUCT.
+* **Normalization (3NF):** In 3NF because order_id, product_id, sales, quantity, discount, and profit depend solely on order_item_id with no partial or transitive dependencies.
+* **Keys:** Uses order_item_id (NUMBER(10)) mapped from the source Row ID as the primary key, plus a composite unique constraint uq_order_item_order_prod on (order_id, product_id) so the same product cannot be accidentally duplicated as two separate lines on the same order.
 
-| `ship\_mode\_id` | \*\*PK\*\* | Surrogate unique identifier for each shipping mode. | Yes | Yes |
+Column             DataType           Null?            Constraint                                                Why / Description
 
-| `ship\_mode\_name` | — | Descriptive name of the delivery tier (`Standard Class`, `Second Class`, `First Class`, `Same Day`). | Yes | Yes |
+**order_item_id**   NUMBER(10)         No               pk_order_item (PK)Unique                       identifier for each line item (mapped from cleaned Row ID).
 
+**order_id**        VARCHAR2(20)       No      NOT NULL, uq_order_item_order_prod (UQ), fk_order_item_order (FK -> ORDER_HEADER)        Identifies the parent order; cascades deletes if the parent order is removed.
 
+**product_id**       VARCHAR2(20)      No         NOT NULL, uq_order_item_order_prod (UQ), fk_order_item_product (FK -> PRODUCT)         Identifies the purchased product; paired with order_id in a composite unique key.
 
-\---
+**sales**            NUMBER(10,2)      No         NOT NULL, ck_order_item_sales                          Net revenue for the line item; check constraint ensures sales >= 0.
 
+**quantity**         NUMBER(5)         No         NOT NULL, ck_order_item_quantity                      Number of units purchased;check constraint enforces quantity > 0.
 
+**discount**         NUMBER(4,2)       No        NOT NULL, DEFAULT 0, ck_order_item_discount             Fractional discount applied; defaults to 0 and restricts values strictly between 0 and 1 (0 <= discount <= 1).
 
-\## 4. `CATEGORY`
+**profit**           NUMBER(10,2)      No        NOT NULL                                            Net profit or loss generated by the line item (allows negative values for loss-making discounted items).
 
-Lookup entity organizing product sub-categories under broad product categories.
 
+#### Part 2: Referential Actions — Delete & Update Rules (Task 4)
 
 
-| Column Name | Key | Meaning / Description | Required? | Unique? |
+Rule	Oracle Support	                What Happens When the Parent Changes	                                                  When and Why to Apply It
+ON DELETE CASCADE	Supported	When a parent row is deleted, Oracle automatically deletes all matching child rows referencing that parent key.	Apply when child records are strictly dependent components of the parent and have no standalone meaning (e.g., line items belonging to a cancelled order).
 
-| :--- | :--- | :--- | :--- | :--- |
+ON DELETE SET NULL	Supported (FK column must be nullable)	When a parent row is deleted, Oracle keeps the child rows intact and sets their foreign key column value to NULL.	Apply when historical child transactions must be preserved even if an optional lookup/reference record (such as a discontinued shipping tier) is removed.
 
-| `sub\_category\_id` | \*\*PK\*\* | Surrogate unique identifier for each product sub-category. | Yes | Yes |
+NO ACTION / RESTRICT	NO ACTION is Oracle's default (no clause written). RESTRICT keyword is not supported in Oracle (exists in MySQL/PostgreSQL).	Oracle blocks the DELETE (or UPDATE of PK) on the parent row and raises ORA-02292: integrity constraint violated - child record found if any child rows exist.	Apply to protect master entities (customers, products, locations) from accidental deletion while active or historical transactions still depend on them.
 
-| `sub\_category\_name` | — | Specific product sub-category (e.g., `Bookcases`, `Chairs`, `Phones`, `Labels`). | Yes | Yes |
+ON UPDATE CASCADE	Not supported in Oracle (available in MySQL, PostgreSQL, SQL Server)	Oracle rejects updating a parent primary key if child rows reference it (ORA-02292) and provides no automatic cascade clause.	Cannot be declared in DDL; primary keys in Oracle should be designed as immutable values or handled via controlled PL/SQL / deferred constraint workflows.
 
-| `category\_name` | — | High-level product department (`Furniture`, `Office Supplies`, `Technology`). | Yes | No |
 
+Project Foreign-Key Decision Table
 
 
-\---
+Foreign Key Name	       Child Table	 Parent Table	 Rule Chosen	                     Why This Rule
 
+fk_order_item_order	       ORDER_ITEM	ORDER_HEADER	ON DELETE CASCADE	  Order line items are weak entities that cannot exist independently without their parent order header.
 
+fk_order_header_ship_mode	ORDER_HEADER	SHIP_MODE	ON DELETE SET NULL	Historical customer orders must remain preserved even if a shipping tier is retired from the lookup table.
 
-\## 5. `PRODUCT`
+fk_order_header_customer	ORDER_HEADER	CUSTOMER	NO ACTION	     Prevents deleting a customer account while historical orders exist for auditing and financial reporting.
 
-Stores unique catalog items sold by the superstore.
+fk_order_header_location	ORDER_HEADER	LOCATION	NO ACTION	     Prevents removing a postal destination that is actively referenced by existing shipping records.
 
+fk_order_item_product	         ORDER_ITEM	PRODUCT 	NO ACTION	Protects product catalog integrity so sold items cannot be deleted while referenced in past order lines.
 
-
-| Column Name | Key | Meaning / Description | Required? | Unique? |
-
-| :--- | :--- | :--- | :--- | :--- |
-
-| `product\_id` | \*\*PK\*\* | Unique product catalog code (e.g., `FUR-BO-10001798`). | Yes | Yes |
-
-| `product\_name` | — | Canonical descriptive title of the product. | Yes | No |
-
-| `sub\_category\_id` | \*\*FK\*\* | References `CATEGORY(sub\_category\_id)` indicating the product's sub-category. | Yes | No |
-
-
-
-\---
-
-
-
-\## 6. `ORDER\_HEADER`
-
-Stores header-level metadata for each customer purchase order.
-
-
-
-| Column Name | Key | Meaning / Description | Required? | Unique? |
-
-| :--- | :--- | :--- | :--- | :--- |
-
-| `order\_id` | \*\*PK\*\* | Unique transaction identifier for a customer order (e.g., `CA-2016-152156`). | Yes | Yes |
-
-| `order\_date` | — | Calendar date on which the customer placed the order. | Yes | No |
-
-| `ship\_date` | — | Calendar date on which the order was dispatched to the customer. | Yes | No |
-
-| `customer\_id` | \*\*FK\*\* | References `CUSTOMER(customer\_id)` identifying who placed the order. | Yes | No |
-
-| `postal\_code` | \*\*FK\*\* | References `LOCATION(postal\_code)` identifying the shipping destination. | Yes | No |
-
-| `ship\_mode\_id` | \*\*FK\*\* | References `SHIP\_MODE(ship\_mode\_id)` identifying the chosen delivery speed. | Yes | No |
-
-
-
-\---
-
-
-
-\## 7. `ORDER\_ITEM`
-
-Stores individual product line items purchased within each order (resolving the many-to-many relationship between orders and products).
-
-
-
-| Column Name | Key | Meaning / Description | Required? | Unique? |
-
-| :--- | :--- | :--- | :--- | :--- |
-
-| `order\_item\_id` | \*\*PK\*\* | Unique surrogate identifier for each order line item (mapped from raw `Row ID`). | Yes | Yes |
-
-| `order\_id` | \*\*FK\*\* | References `ORDER\_HEADER(order\_id)` linking the line item to its parent order. | Yes | No |
-
-| `product\_id` | \*\*FK\*\* | References `PRODUCT(product\_id)` identifying the purchased item. | Yes | No |
-
-| `sales` | — | Net revenue amount for the line item after discount. | Yes | No |
-
-| `quantity` | — | Number of product units purchased in this line item. | Yes | No |
-
-| `discount` | — | Fractional discount rate applied to the line item (0.00 to 1.00). | Yes | No |
-
-| `profit` | — | Net profit or loss generated by the line item (can be negative). | Yes | No |
-
-
-
-\---
-
-
-
-\## 8. Entity Relationships, Cardinality \& Optionality Summary (Crow's-Foot Notation)
-
-1\. \*\*`CUSTOMER` (1) ——< (1..\*) `ORDER\_HEADER`\*\*: One customer places \*\*one or many\*\* orders (`1..\*` mandatory on order side, `1..1` mandatory on customer side).
-
-2\. \*\*`LOCATION` (1) ——< (0..\*) `ORDER\_HEADER`\*\*: One postal location receives \*\*zero or many\*\* orders (`0..\*` optional on order side, `1..1` mandatory on location side).
-
-3\. \*\*`SHIP\_MODE` (1) ——< (0..\*) `ORDER\_HEADER`\*\*: One shipping mode is used by \*\*zero or many\*\* orders (`0..\*` optional on order side, `1..1` mandatory on ship mode side).
-
-4\. \*\*`ORDER\_HEADER` (1) ——< (1..\*) `ORDER\_ITEM`\*\*: One order contains \*\*one or many\*\* order line items (`1..\*` mandatory on item side, `1..1` mandatory on order side).
-
-5\. \*\*`PRODUCT` (1) ——< (0..\*) `ORDER\_ITEM`\*\*: One product appears in \*\*zero or many\*\* order line items (`0..\*` optional on item side, `1..1` mandatory on product side).
-
-6\. \*\*`CATEGORY` (1) ——< (1..\*) `PRODUCT`\*\*: One sub-category classifies \*\*one or many\*\* products (`1..\*` mandatory on product side, `1..1` mandatory on category side).
-
-
+fk_product_category	PRODUCT	CATEGORY	NO ACTION	Prevents deleting a product sub-category while catalog products are still classified under it.
 
