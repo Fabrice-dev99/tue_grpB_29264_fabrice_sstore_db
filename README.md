@@ -1,92 +1,73 @@
-#### Superstore Retail Sales Analytics (sstore) — INSY 8311 Capstone
+# INSY 8311 Capstone Project – Superstore Retail Sales Analytics
 
-* **Student Name:** Fabrice
-* **Student ID:** 29264
-* **Group:** Tuesday — Group B (tue_grpB)
-* **Course:** INSY 8311 — Database Development with PL/SQL
-* **Pluggable Database (PDB):** tue_29264_fabrice_sstore_db
-* **Admin User:** fabrice_admin
-* **Tablespaces:** sstore_data (Data), sstore_idx (Indexes)
+## Student Information
+- **Student:** Fabrice
+- **Student ID:** 29264
+- **Group:** Tuesday – Group B (tue_grpB)
+- **Course:** INSY 8311 – Database Development with PL/SQL
+- **Pluggable Database (PDB):** `tue_29264_fabrice_sstore_db`
+- **Admin User:** `fabrice_admin`
+- **Tablespaces:** `sstore_data` (Data), `sstore_idx` (Indexes)
 
-#### Project Overview
+## Project Overview
 
-This project implements a normalized 3NF relational database and analytical pipeline in Oracle Database for the **Superstore Retail Sales** dataset (superstore.csv). It tracks customers, geographic regions, shipping tiers, product categories, catalog items, purchase orders, and individual order line items to analyze revenue, profit margins, discount impact, and regional performance. 
+This project implements a normalized Third Normal Form (3NF) relational database and analytical pipeline in Oracle Database using the Superstore Retail Sales dataset (`superstore.csv`).
 
-#### Repository Structure
+It tracks customers, geographic regions, shipping tiers, product categories, catalog items, purchase orders, and individual order line items to analyze revenue, profit margins, discount impact, and regional performance.
 
-Show Code
+## Repository Structure
 
-Hide Code
+- `data/` – Raw dataset and dataset quality card (Phase II).
+- `database/setup/` – Oracle PDB, user, tablespaces, archive log, and verification scripts (Phase III).
+- `database/ddl/` – Table creation, constraints, indexes, and views (Phase IV).
+- `database/dml/` – Staging, cleaning, loading, and validation scripts (Phase IV).
+- `docs/design/` – ERD, normalization walkthrough, and data dictionary (Phase II and IV).
+- `screenshots/` – Oracle SQL Developer connection, DBA panel, and verification outputs.
+- `README.md` – Project documentation.
 
-Download diagram SVG
+## Phase IV Summary – Physical Implementation and Data Load
 
-ASCII
+### 1. Schema Architecture (3NF – 7 Tables)
 
-├── data/
-│   └── superstore.csv                  # Raw dataset (10,800 staging rows)
-├── database/
-│   ├── setup/                          # Phase III: PDB, tablespaces, user & archive log setup
-│   │   ├── 01_create_pdb.sql
-│   │   ├── 02_create_user.sql
-│   │   ├── 03_tablespaces.sql
-│   │   ├── 04_archive_log.sql
-│   │   └── 05_verify.sql
-│   ├── ddl/                            # Phase IV (Part B): 3NF tables, constraints, indexes & views
-│   │   ├── 01_create_tables.sql
-│   │   ├── 02_constraints.sql
-│   │   ├── 03_indexes.sql
-│   │   └── 04_views.sql
-│   └── dml/                            # Phase IV (Part C): Staging, cleaning, loading & validation
-│       ├── 05_staging.sql
-│       ├── 06_clean.sql
-│       ├── 07_load.sql
-│       └── 08_validate.sql
-├── docs/
-│   └── design/                         # Phase II & IV (Part A): ERD, normalization & data dictionary
-│       ├── erd.png
-│       ├── erd.dbml
-│       ├── data_dictionary.md
-│       └── normalization.md
-├── screenshots/                        # Verification screenshots for Phases III & IV
-└── README.md
+**Parent Tables:** CUSTOMER, LOCATION, SHIP_MODE, CATEGORY.
 
-Use code with caution.
+**Child and Bridge Tables:** PRODUCT, ORDER_HEADER, ORDER_ITEM.
 
-Copy code text to clipboard.
+**Referential Integrity Rules:**
+- ON DELETE CASCADE on `fk_order_item_order` (ORDER_ITEM → ORDER_HEADER).
+- ON DELETE SET NULL on `fk_order_header_ship_mode` (ORDER_HEADER → SHIP_MODE).
+- NO ACTION on master parent references (CUSTOMER, LOCATION, PRODUCT, CATEGORY).
 
-#### Phase IV Summary — Physical Implementation & Data Load
+**Performance and Analytics:**
+- 8 custom indexes in `sstore_idx` (6 FK indexes, 1 composite date/customer index, and 1 function-based uppercase name index).
+- 3 analytical views: `vw_order_line_details`, `vw_category_region_kpi`, and `vw_customer_summary`.
 
-#### 1. Schema Architecture (3NF — 7 Tables)
+### 2. Loaded Record Counts
 
-* **Parent Tables:** CUSTOMER, LOCATION, SHIP_MODE, CATEGORY
-* **Child & Bridge Tables:** PRODUCT, ORDER_HEADER, ORDER_ITEM
-* **Referential Integrity Rules:** 
+| Table | Role | Loaded Rows |
+|---|---|---:|
+| CUSTOMER | Parent entity | 793 |
+| LOCATION | Parent entity | 631 |
+| SHIP_MODE | Lookup entity | 4 |
+| CATEGORY | Lookup entity | 17 |
+| PRODUCT | Child of CATEGORY | 1,862 |
+| ORDER_HEADER | Child of CUSTOMER, LOCATION, SHIP_MODE | 5,009 |
+| ORDER_ITEM | Bridge / Line Items | 9,986 |
 
-  * ON DELETE CASCADE on fk_order_item_order (ORDER_ITEM -> ORDER_HEADER)
-  * ON DELETE SET NULL on fk_order_header_ship_mode (ORDER_HEADER -> SHIP_MODE)
-  * NO ACTION on master parent references (CUSTOMER, LOCATION, PRODUCT, CATEGORY)
-* **Performance & Analytics:** 8 custom indexes in sstore_idx (6 FK indexes, 1 composite date/customer index, 1 function-based uppercase name index) and 3 analytical views (vw_order_line_details, vw_category_region_kpi, vw_customer_summary).
+### 3. Validation Status
 
-#### 2. Loaded Record Counts (07_load.sql & 08_validate.sql)
+According to `08_validate.sql`:
+- Orphan foreign keys: 0 across all 6 relationships.
+- Business rule and date violations: 0.
+- Shipping date is greater than or equal to order date.
+- Sales are greater than or equal to zero.
+- Quantity is greater than zero.
+- Discount is between 0 and 1.
+- All 5 negative/positive constraint and cascade test cases passed.
 
-Table NameRoleLoaded Rows
-**CUSTOMER**
-Parent entity793
-**LOCATION**
-Parent entity631
-**SHIP_MODE**
-Lookup entity4
-**CATEGORY**
-Lookup entity17
-**PRODUCT**
-Child of CATEGORY1,862
-**ORDER_HEADER**
-Child of CUSTOMER, LOCATION, SHIP_MODE5,009
-**ORDER_ITEM**
-Bridge / Line Items (ORDER_HEADER & PRODUCT)9,986
+## Project Phases
 
-#### 3. Validation Status (08_validate.sql)
+- **Phase II:** Logical database design, normalization, and ERD.
+- **Phase III:** PDB creation and setup.
+- **Phase IV:** Physical implementation, data loading, and validation.
 
-* **Orphan Foreign Keys:** 0 across all 6 relationships.
-* **Business Rule & Date Violations:** 0 (ship_date >= order_date, sales >= 0, quantity > 0, 0 <= discount <= 1).
-* **Constraint & Cascade Tests:** All 5 negative/positive test cases passed (04_views.sql).
