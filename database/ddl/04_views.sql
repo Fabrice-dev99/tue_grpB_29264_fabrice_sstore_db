@@ -68,15 +68,16 @@ SELECT c.customer_id,
        c.customer_name,
        c.segment,
        COUNT(DISTINCT oh.order_id) AS order_count,
-       SUM(oi.quantity)      AS total_items_bought,
-       ROUND(SUM(oi.sales), 2)   AS lifetime_sales,
-       ROUND(SUM(oi.profit), 2)  AS lifetime_profit,
-       MIN(oh.order_date)        AS first_order_date,
-       MAX(oh.order_date)        AS last_order_date
+       SUM(oi.quantity) AS total_items_bought,
+       ROUND(SUM(oi.sales), 2) AS lifetime_sales,
+       ROUND(SUM(oi.profit), 2) AS lifetime_profit,
+       MIN(oh.order_date) AS first_order_date,
+       MAX(oh.order_date) AS last_order_date
 FROM customer c
 LEFT JOIN order_header oh ON c.customer_id = oh.customer_id
-LEFT JOIN order_item oi   ON oh.order_id = oi.order_id
-GROUP BY c.customer_id, c.customer_name, c.segment;
+LEFT JOIN order_item oi ON oh.order_id = oi.order_id
+GROUP BY c.customer_id, c.customer_name, c.segment
+WITH READ ONLY;
 
 -- Verify views exist and are VALID
 SELECT view_name, text_length

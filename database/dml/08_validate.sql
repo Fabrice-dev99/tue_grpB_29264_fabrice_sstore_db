@@ -102,3 +102,24 @@ SELECT COUNT(DISTINCT order_id)                  AS total_orders,
        ROUND(SUM(profit) / SUM(sales) * 100, 2)  AS profit_margin_pct,
        ROUND(AVG(sales), 2)                      AS avg_line_item_sales
 FROM vw_order_line_details;
+
+-- ============================================================================
+-- CHECK 6: CONSTRAINT STATUS AUDIT
+-- ============================================================================
+SELECT constraint_name,
+       table_name,
+       constraint_type,
+       status,
+       validated,
+       delete_rule
+FROM user_constraints
+WHERE table_name IN (
+    'CUSTOMER',
+    'LOCATION',
+    'SHIP_MODE',
+    'CATEGORY',
+    'PRODUCT',
+    'ORDER_HEADER',
+    'ORDER_ITEM'
+)
+ORDER BY table_name, constraint_type, constraint_name;

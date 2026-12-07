@@ -1,60 +1,87 @@
+
+// ============================================================================
+// Student Name : NTWAZANGABO Fabrice
+// Student ID   : 29264
+// Group        : Tuesday (Group B)
+// Project Name : Superstore Retail Sales Analytics (sstore)
+// File         : docs/design/erd.dbml
+// Purpose      : Physical database ERD with Oracle data types, keys and
+//                crow's-foot relationships
+// PDB          : tue_29264_fabrice_sstore_db
+// ============================================================================
+
 Table CUSTOMER {
-  customer_id varchar [pk]
-  customer_name varchar [not null]
-  segment varchar [not null, note: 'CK: Consumer, Corporate, Home Office']
+  customer_id varchar2(15) [pk, not null, note: 'Natural primary key']
+  customer_name varchar2(100) [not null]
+  segment varchar2(20) [not null, note: 'CK: Consumer, Corporate, Home Office']
 }
 
 Table LOCATION {
-  postal_code varchar [pk]
-  city varchar [not null]
-  state varchar [not null]
-  region varchar [not null, note: 'CK: West, East, Central, South']
-  country varchar [not null, default: 'United States']
+  postal_code varchar2(10) [pk, not null, note: 'ZIP code stored as text']
+  city varchar2(60) [not null]
+  state varchar2(50) [not null]
+  region varchar2(20) [not null, note: 'CK: West, East, Central, South']
+  country varchar2(50) [not null, default: 'United States']
 }
 
 Table SHIP_MODE {
-  ship_mode_id int [pk, increment]
-  ship_mode_name varchar [not null, unique, note: 'UQ, CK: Standard Class, Second Class, First Class, Same Day']
+  ship_mode_id number(5) [pk, not null, increment]
+  ship_mode_name varchar2(30) [not null, unique, note: 'UQ and CK: Standard Class, Second Class, First Class, Same Day']
 }
 
 Table CATEGORY {
-  sub_category_id int [pk, increment]
-  sub_category_name varchar [not null, unique, note: 'UQ: Unique sub-category name']
-  category_name varchar [not null, note: 'CK: Furniture, Office Supplies, Technology']
+  sub_category_id number(5) [pk, not null, increment]
+  sub_category_name varchar2(40) [not null, unique, note: 'UQ: Unique sub-category name']
+  category_name varchar2(30) [not null, note: 'CK: Furniture, Office Supplies, Technology']
 }
 
 Table PRODUCT {
-  product_id varchar [pk]
-  product_name varchar [not null]
-  sub_category_id int [not null]
+  product_id varchar2(20) [pk, not null, note: 'Natural product SKU']
+  product_name varchar2(200) [not null]
+  sub_category_id number(5) [not null, note: 'FK to CATEGORY']
 }
 
 Table ORDER_HEADER {
-  order_id varchar [pk]
+  order_id varchar2(20) [pk, not null]
   order_date date [not null]
   ship_date date [not null, note: 'CK: ship_date >= order_date']
-  customer_id varchar [not null]
-  postal_code varchar [not null]
-  ship_mode_id int [null, note: 'Nullable for ON DELETE SET NULL']
+  customer_id varchar2(15) [not null]
+  postal_code varchar2(10) [not null]
+  ship_mode_id number(5) [note: 'Nullable FK: ON DELETE SET NULL']
 }
 
 Table ORDER_ITEM {
-  order_item_id int [pk]
-  order_id varchar [not null]
-  product_id varchar [not null]
-  sales decimal [not null, note: 'CK: sales >= 0']
-  quantity int [not null, note: 'CK: quantity > 0']
-  discount decimal [not null, default: 0, note: 'CK: 0 <= discount <= 1']
-  profit decimal [not null]
+  order_item_id number(10) [pk, not null, note: 'Mapped from source Row ID']
+  order_id varchar2(20) [not null]
+  product_id varchar2(20) [not null]
+  sales number(10,2) [not null, note: 'CK: sales >= 0']
+  quantity number(5) [not null, note: 'CK: quantity > 0']
+  discount number(4,2) [not null, default: 0, note: 'CK: 0 <= discount <= 1']
+  profit number(10,2) [not null, note: 'Allows negative profit']
 
   indexes {
-    (order_id, product_id) [unique]
+    (order_id, product_id) [unique, name: 'uq_order_item_order_prod']
   }
 }
 
-Ref: ORDER_HEADER.customer_id > CUSTOMER.customer_id [delete: no action]
-Ref: ORDER_HEADER.postal_code > LOCATION.postal_code [delete: no action]
-Ref: ORDER_HEADER.ship_mode_id > SHIP_MODE.ship_mode_id [delete: set null]
-Ref: PRODUCT.sub_category_id > CATEGORY.sub_category_id [delete: no action]
-Ref: ORDER_ITEM.order_id > ORDER_HEADER.order_id [delete: cascade]
-Ref: ORDER_ITEM.product_id > PRODUCT.product_id [delete: no action]
+// ============================================================================
+// FOREIGN KEY RELATIONSHIPS
+// ============================================================================
+
+Ref fk_order_header_customer:
+  ORDER_HEADER.customer_id > CUSTOMER.customer_id [delete: no action]
+
+Ref fk_order_header_location:
+  ORDER_HEADER.postal_code > LOCATION.postal_code [delete: no action]
+
+Ref fk_order_header_ship_mode:
+  ORDER_HEADER.ship_mode_id > SHIP_MODE.ship_mode_id [delete: set null]
+
+Ref fk_product_category:
+  PRODUCT.sub_category_id > CATEGORY.sub_category_id [delete: no action]
+
+Ref fk_order_item_order:
+  ORDER_ITEM.order_id > ORDER_HEADER.order_id [delete: cascade]
+
+Ref fk_order_item_product:
+  ORDER_ITEM.product_id > PRODUCT.product_id [delete: no action]
