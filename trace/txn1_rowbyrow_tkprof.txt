@@ -1,0 +1,205 @@
+
+TKPROF: Release 23.0.0.0.0 - Development on Thu Dec 10 11:44:14 2026
+
+Copyright (c) 1982, 2025, Oracle and/or its affiliates.  All rights reserved.
+
+Trace file: C:\app\diag\rdbms\free\free\trace\free_ora_23180_SSTORE_TXN1_ROWBYROW.trc
+Trace file version:
+   Version 23.26.0.0.0
+   Build label:    RDBMS_23.26.0.0.0DBRU_WINDOWS.X64_250926.FREE3
+Sort options: exeela  
+********************************************************************************
+count    = number of times OCI procedure was executed
+cpu      = cpu time in seconds executing 
+elapsed  = elapsed time in seconds executing
+disk     = number of physical reads of buffers from disk
+query    = number of buffers gotten for consistent read
+current  = number of buffers gotten in current mode (usually for update)
+rows     = number of rows processed by the fetch or execute call
+********************************************************************************
+
+SQL ID: 31k38s40d1xt3 Plan Hash: 3458186910
+
+SELECT NVL(SUM(SALES), 0) 
+FROM
+ ORDER_ITEM WHERE ORDER_ID = :B1 
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute     50      0.01       0.00          0          0          0           0
+Fetch       50      0.00       0.00         12        150          0          50
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total      101      0.01       0.01         12        150          0          50
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 135     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=3 pr=3 pw=0 time=869 us starts=1 direct read=0 direct write=0)
+         1          1          1   TABLE ACCESS BY INDEX ROWID BATCHED ORDER_ITEM (cr=3 pr=3 pw=0 time=856 us starts=1 direct read=0 direct write=0 cost=2 size=40 card=2)
+         1          1          1    INDEX RANGE SCAN IDX_ORDER_ITEM_ORDER (cr=2 pr=2 pw=0 time=599 us starts=1 direct read=0 direct write=0 cost=1 size=0 card=2)(object id 73549)
+
+********************************************************************************
+
+SQL ID: 29zdf3vnjcngj Plan Hash: 0
+
+DECLARE
+    v_total NUMBER := 0;
+    v_val   NUMBER;
+BEGIN
+    FOR r IN (SELECT order_id FROM order_header WHERE ROWNUM <= 50) LOOP
+        SELECT NVL(SUM(sales), 0) INTO v_val FROM order_item WHERE order_id = r.order_id;
+        v_total := v_total + v_val;
+    END LOOP;
+END;
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.01       0.00          0          0          0           1
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.01       0.01          0          0          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 135  
+********************************************************************************
+
+SQL ID: 0ncpd061ggvfg Plan Hash: 0
+
+ALTER SESSION SET sql_trace = FALSE
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.00       0.00          0          0          0           0
+
+Misses in library cache during parse: 0
+Parsing user id: 135  
+********************************************************************************
+
+SQL ID: 5yaurap8h97nx Plan Hash: 0
+
+declare
+    l_line varchar2(32767);
+    l_done number;
+    l_buffer varchar2(32767) := '';
+    l_lengthbuffer number := 0;
+    l_lengthline number := 0;
+begin 
+  loop 
+    dbms_output.get_line( l_line, l_done ); 
+    if (l_buffer is null) then 
+      l_lengthbuffer := 0; 
+    else 
+      l_lengthbuffer := length(l_buffer); 
+    end if; 
+    if (l_line is null) then 
+      l_lengthline := 0; 
+    else 
+      l_lengthline := length(l_line); 
+    end if; 
+  exit when l_lengthbuffer + l_lengthline > :maxbytes OR l_lengthbuffer + l_lengthline > 32767 OR l_done = 1; 
+  l_buffer := l_buffer || l_line || chr(10); 
+    end loop; 
+    :done := l_done; 
+    :buffer := l_buffer; 
+    :line := l_line; 
+end;
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        2      0.00       0.00          0          0          0           0
+Execute      2      0.00       0.00          0          0          0           2
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        4      0.00       0.00          0          0          0           2
+
+Misses in library cache during parse: 0
+Optimizer mode: ALL_ROWS
+Parsing user id: 135  
+********************************************************************************
+
+SQL ID: 2zp981mdf5hkt Plan Hash: 3951542605
+
+SELECT ORDER_ID 
+FROM
+ ORDER_HEADER WHERE ROWNUM <= 50
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          1          1          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          6          3          0          50
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.00       0.00          7          4          0          50
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 135     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+        50         50         50  COUNT STOPKEY (cr=3 pr=6 pw=0 time=640 us starts=1 direct read=0 direct write=0)
+        50         50         50   TABLE ACCESS FULL ORDER_HEADER (cr=3 pr=6 pw=0 time=629 us starts=1 direct read=0 direct write=0 cost=2 size=750 card=50)
+
+
+
+
+********************************************************************************
+
+OVERALL TOTALS FOR ALL NON-RECURSIVE STATEMENTS
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        4      0.00       0.00          0          0          0           0
+Execute      4      0.01       0.01          0          0          0           3
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        8      0.01       0.01          0          0          0           3
+
+Misses in library cache during parse: 1
+
+
+OVERALL TOTALS FOR ALL RECURSIVE STATEMENTS
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        3      0.00       0.00          1          1          0           0
+Execute    103      0.01       0.01          0          0          0           0
+Fetch      132      0.00       0.00         19        334          0         403
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total      238      0.01       0.02         20        335          0         403
+
+Misses in library cache during parse: 3
+Misses in library cache during execute: 2
+
+    5  user  SQL statements in session.
+   12  internal SQL statements in session.
+   17  SQL statements in session.
+********************************************************************************
+Trace file: C:\app\diag\rdbms\free\free\trace\free_ora_23180_SSTORE_TXN1_ROWBYROW.trc
+Trace file compatibility: 12.2.0.0
+Sort options: exeela  
+       1  session in tracefile.
+       5  user  SQL statements in trace file.
+      12  internal SQL statements in trace file.
+      17  SQL statements in trace file.
+      17  unique SQL statements in trace file.
+     500  lines in trace file.
+       0  elapsed seconds in trace file.
+
+

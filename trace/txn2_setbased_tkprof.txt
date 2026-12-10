@@ -1,0 +1,120 @@
+
+TKPROF: Release 23.0.0.0.0 - Development on Thu Dec 10 11:44:30 2026
+
+Copyright (c) 1982, 2025, Oracle and/or its affiliates.  All rights reserved.
+
+Trace file: C:\app\diag\rdbms\free\free\trace\free_ora_23180_SSTORE_TXN2_SETBASED.trc
+Trace file version:
+   Version 23.26.0.0.0
+   Build label:    RDBMS_23.26.0.0.0DBRU_WINDOWS.X64_250926.FREE3
+Sort options: exeela  
+********************************************************************************
+count    = number of times OCI procedure was executed
+cpu      = cpu time in seconds executing 
+elapsed  = elapsed time in seconds executing
+disk     = number of physical reads of buffers from disk
+query    = number of buffers gotten for consistent read
+current  = number of buffers gotten in current mode (usually for update)
+rows     = number of rows processed by the fetch or execute call
+********************************************************************************
+
+SQL ID: gdc9qx6p0c9kd Plan Hash: 0
+
+DECLARE
+    v_total NUMBER := 0;
+BEGIN
+    SELECT NVL(SUM(oi.sales), 0)
+      INTO v_total
+      FROM order_item oi
+     WHERE oi.order_id IN (SELECT order_id FROM order_header WHERE ROWNUM <= 50);
+END;
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           1
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.00       0.00          0          0          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 135  
+********************************************************************************
+
+SQL ID: 4cu1rwjkkxjt7 Plan Hash: 2693326899
+
+SELECT NVL(SUM(OI.SALES), 0) 
+FROM
+ ORDER_ITEM OI WHERE OI.ORDER_ID IN (SELECT ORDER_ID FROM ORDER_HEADER WHERE 
+  ROWNUM <= 50)
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          1          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.02         74         86          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.00       0.02         74         87          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 135     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=86 pr=74 pw=0 time=21586 us starts=1 direct read=0 direct write=0)
+       104        104        104   HASH JOIN RIGHT SEMI (cr=86 pr=74 pw=0 time=21239 us starts=1 direct read=0 direct write=0 cost=29 size=3200 card=100)
+        50         50         50    VIEW  VW_NSO_1 (cr=3 pr=0 pw=0 time=106 us starts=1 direct read=0 direct write=0 cost=2 size=600 card=50)
+        50         50         50     COUNT STOPKEY (cr=3 pr=0 pw=0 time=99 us starts=1 direct read=0 direct write=0)
+        50         50         50      TABLE ACCESS FULL ORDER_HEADER (cr=3 pr=0 pw=0 time=81 us starts=1 direct read=0 direct write=0 cost=2 size=750 card=50)
+      9986       9986       9986    TABLE ACCESS FULL ORDER_ITEM (cr=83 pr=74 pw=0 time=749 us starts=1 direct read=0 direct write=0 cost=25 size=199720 card=9986)
+
+
+
+
+********************************************************************************
+
+OVERALL TOTALS FOR ALL NON-RECURSIVE STATEMENTS
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           1
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.00       0.00          0          0          0           1
+
+Misses in library cache during parse: 1
+
+
+OVERALL TOTALS FOR ALL RECURSIVE STATEMENTS
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        5      0.00       0.00          0          1          0           0
+Execute      5      0.00       0.00          0          0          0           0
+Fetch        5      0.00       0.02         74         94          0           5
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total       15      0.00       0.02         74         95          0           5
+
+Misses in library cache during parse: 1
+
+    2  user  SQL statements in session.
+    2  internal SQL statements in session.
+    4  SQL statements in session.
+********************************************************************************
+Trace file: C:\app\diag\rdbms\free\free\trace\free_ora_23180_SSTORE_TXN2_SETBASED.trc
+Trace file compatibility: 12.2.0.0
+Sort options: exeela  
+       1  session in tracefile.
+       2  user  SQL statements in trace file.
+       2  internal SQL statements in trace file.
+       4  SQL statements in trace file.
+       3  unique SQL statements in trace file.
+     107  lines in trace file.
+       0  elapsed seconds in trace file.
+
+
