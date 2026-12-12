@@ -138,4 +138,10 @@ Connect as `fabrice_admin` on `tue_29264_fabrice_sstore_db` and run:
 ---
 
 ## 8. Innovation (`innovation/`)
+## 8. Innovation (`innovation/`)
+
+* **What It Does:** An interactive **Python Streamlit** web application connected live to `tue_29264_fabrice_sstore_db` that provides real-time executive KPIs (`Total Orders`, `Total Sales`, `Total Profit`, `Net Profit Margin %`), regional filters, category sales/profit charts, window-ranked top products, live PL/SQL function calls (`pkg_sstore_orders.fn_get_customer_tier`), live weekday/holiday trigger enforcement, and real-time `AUDIT_LOG` monitoring.
+* **Why This Option Was Chosen:** Matches the **Interactive Analytics Dashboard** innovation proposed in Phase 0, bridging the Oracle 23ai database backend with an intuitive decision-support interface for non-technical retail managers.
+* **Tool & Version:** Python 3.12 (`streamlit`, `python-oracledb` Thin mode, `pandas`, `plotly`).
+* **Folder & Setup Guide:** See [`innovation/README.md`](innovation/README.md), [`innovation/app.py`](innovation/app.py), and live captures in [`innovation/screenshots/`](innovation/screenshots/).
 
